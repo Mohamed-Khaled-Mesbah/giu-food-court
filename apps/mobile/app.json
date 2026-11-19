@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "GIU Food Court",
+    "slug": "giu-food-court",
+    "version": "0.1.0",
+    "platforms": ["android", "ios", "web"],
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.giufoodcourt.student"
+    },
+    "android": {
+      "package": "com.giufoodcourt.student"
+    }
+  }
+}

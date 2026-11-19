@@ -1,0 +1,136 @@
+:root {
+  color-scheme: light;
+  --canvas: #f6f4eb;
+  --paper: #fffefa;
+  --forest: #14382a;
+  --ink: #1c2922;
+  --muted: #4f5c53;
+  --line: #dedfd5;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: system-ui, sans-serif;
+  line-height: 1.55;
+}
+
+h1, h2, p {
+  margin: 0;
+}
+
+.shell {
+  width: min(100% - 2.5rem, 64rem);
+  margin-inline: auto;
+}
+
+.site-header {
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.header-content, .brand {
+  display: flex;
+  align-items: center;
+}
+
+.header-content {
+  min-height: 4.5rem;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-block: 0.65rem;
+}
+
+.brand {
+  gap: 0.65rem;
+  font-weight: 750;
+}
+
+.brand-mark {
+  display: grid;
+  min-width: 2.65rem;
+  min-height: 2.5rem;
+  padding: 0.4rem;
+  place-items: center;
+  border-radius: 0.75rem;
+  background: var(--forest);
+  color: #f2f3d1;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.header-label {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.dashboard {
+  display: grid;
+  gap: 1rem;
+  padding-block: clamp(2rem, 6vw, 4.5rem);
+}
+
+.page-heading {
+  margin-bottom: 0.75rem;
+}
+
+.page-heading h1 {
+  font-size: clamp(2rem, 6vw, 3.75rem);
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+  margin-bottom: 0.65rem;
+}
+
+.page-heading p, .panel p {
+  color: var(--muted);
+}
+
+.queue, .panel {
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border-radius: 1.25rem;
+}
+
+.queue {
+  background: var(--forest);
+  color: #fffcf0;
+}
+
+.queue p {
+  max-width: 37rem;
+  color: #dae9de;
+}
+
+.preview-label {
+  display: inline-block;
+  margin-bottom: 1rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: #e9efc7;
+  color: var(--forest);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.dashboard h2 {
+  margin-bottom: 0.35rem;
+  font-size: 1.3rem;
+  line-height: 1.25;
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+}
+
+.panel {
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
