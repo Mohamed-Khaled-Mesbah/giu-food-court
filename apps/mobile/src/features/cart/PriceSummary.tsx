@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { colors } from '../../ui/theme';
 import { formatEgp } from './cart';
 
-export function PriceSummary({ subtotal, total }: { subtotal: number; total: number }) {
+export function PriceSummary({ subtotal, total, totalLabel = 'Total' }: { subtotal: number; total: number; totalLabel?: string }) {
   return (
     <View style={styles.card}>
       <View style={styles.row}>
@@ -11,7 +11,7 @@ export function PriceSummary({ subtotal, total }: { subtotal: number; total: num
         <Text style={styles.value}>{formatEgp(subtotal)}</Text>
       </View>
       <View style={[styles.row, styles.totalRow]}>
-        <Text style={styles.total}>Total</Text>
+        <Text style={styles.total}>{totalLabel}</Text>
         <Text style={styles.total}>{formatEgp(total)}</Text>
       </View>
     </View>

@@ -5,18 +5,19 @@ import lunchPhoto from '../../../assets/campus-lunch.jpg';
 import { Button } from '../../ui/Button';
 import { ContentState } from '../../ui/ContentState';
 import { colors, contentWidth } from '../../ui/theme';
+import { useRequest } from '../../ui/useRequest';
 import type { Restaurant, RestaurantCatalog } from './catalog';
-import { useCatalogRequest } from './useCatalogRequest';
 
 type Props = {
   loadRestaurants: RestaurantCatalog['listRestaurants'];
   onOpenRestaurant: (restaurant: Restaurant) => void;
   onOpenCart: () => void;
   itemCount: number;
+  onOpenOrders: () => void;
 };
 
-export function WelcomeScreen({ loadRestaurants, onOpenRestaurant, onOpenCart, itemCount }: Props) {
-  const { state, retry } = useCatalogRequest(loadRestaurants);
+export function WelcomeScreen({ loadRestaurants, onOpenRestaurant, onOpenCart, itemCount, onOpenOrders }: Props) {
+  const { state, retry } = useRequest(loadRestaurants);
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -28,6 +29,10 @@ export function WelcomeScreen({ loadRestaurants, onOpenRestaurant, onOpenCart, i
             </View>
             <Text style={styles.brandName}>GIU Food Court</Text>
             <Button label={`Cart (${itemCount})`} variant="secondary" onPress={onOpenCart} />
+          </View>
+
+          <View style={styles.accountActions}>
+            <Button label="My Orders" variant="secondary" onPress={onOpenOrders} />
           </View>
 
           <View style={styles.hero}>
@@ -45,14 +50,20 @@ export function WelcomeScreen({ loadRestaurants, onOpenRestaurant, onOpenCart, i
           <View style={styles.restaurants}>
             <View style={styles.sectionIntro}>
               <Text accessibilityRole="header" style={styles.sectionTitle}>Explore restaurants</Text>
-              <Text style={styles.sectionNote}>Mock data · Fictional restaurants and prices</Text>
+              <Text style={styles.sectionNote}>Menus and prices for campus pickup</Text>
             </View>
 
             {state.status === 'loading' && <ContentState title="Loading restaurants…" loading />}
             {state.status === 'error' && (
-              <ContentState title="Couldn’t load restaurants" action={{ label: 'Try again', onPress: retry }} />
+              <ContentState
+                title="Couldn’t load restaurants"
+                description="Check your connection and try again."
+                action={{ label: 'Try again', onPress: retry }}
+              />
             )}
-            {state.status === 'ready' && state.data.length === 0 && <ContentState title="No restaurants available" />}
+            {state.status === 'ready' && state.data.length === 0 && (
+              <ContentState title="No restaurants available" description="Check back later for campus pickup menus." />
+            )}
             {state.status === 'ready' && state.data.map((restaurant) => (
               <Pressable
                 key={restaurant.id}
@@ -84,6 +95,7 @@ const styles = StyleSheet.create({
   scrollContent: { alignItems: 'center', paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28 },
   content: { width: '100%', maxWidth: contentWidth, gap: 24 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  accountActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: -12 },
   brandMark: {
     alignItems: 'center',
     justifyContent: 'center',

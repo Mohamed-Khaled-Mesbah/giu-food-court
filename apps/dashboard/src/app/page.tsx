@@ -1,39 +1,55 @@
-export default function DashboardPage() {
+import Link from 'next/link';
+
+import type { DashboardOrder } from '../lib/order-types';
+import { getStaffAccess, readRestaurantOrders, staffReadError } from '../lib/staff-orders';
+import { supabaseConfig } from '../lib/supabase/config';
+import { DashboardFrame } from './dashboard-frame';
+import { OrderWorkspace } from './order-workspace';
+import { SignIn } from './sign-in';
+
+export const dynamic = 'force-dynamic';
+
+export default async function DashboardPage({ searchParams }: {
+  searchParams: Promise<{ restaurant?: string | string[]; notice?: string }>;
+}) {
+  if (!supabaseConfig()) {
+    return <DashboardFrame><section className="panel"><h1>Connect Supabase</h1><p>Set the project URL and publishable key in <code>apps/dashboard/.env.local</code>.</p></section></DashboardFrame>;
+  }
+
+  const { restaurant, notice } = await searchParams;
+  let access: Awaited<ReturnType<typeof getStaffAccess>>;
+  try {
+    access = await getStaffAccess();
+  } catch {
+    return <DashboardFrame><section className="panel"><h1>Dashboard unavailable</h1><p>Couldn’t verify your staff session.</p><Link href="/">Try again</Link></section></DashboardFrame>;
+  }
+
+  if (access.kind === 'guest') return <DashboardFrame><SignIn /></DashboardFrame>;
+  const signOutFailed = notice === 'sign-out';
+  if (!access.restaurants.length) {
+    return (
+      <DashboardFrame signedIn notice={signOutFailed}>
+        <section className="panel"><h1>Restaurant staff access required</h1><p>Ask your project administrator to assign this account to a restaurant.</p></section>
+      </DashboardFrame>
+    );
+  }
+
+  const selected = restaurant === undefined ? access.restaurants[0] : access.restaurants.find(({ id }) => id === restaurant);
+  if (!selected) {
+    return <DashboardFrame signedIn><section className="panel"><h1>Restaurant unavailable</h1><p>Your account has no staff assignment for this restaurant.</p><Link href="/">Open your pickup queue</Link></section></DashboardFrame>;
+  }
+
+  let orders: DashboardOrder[] = [];
+  let error = '';
+  try {
+    orders = await readRestaurantOrders(access.client, selected.id);
+  } catch (failure) {
+    error = staffReadError(failure);
+  }
+
   return (
-    <>
-      <header className="site-header">
-        <div className="shell header-content">
-          <div className="brand">
-            <span className="brand-mark" aria-hidden="true">GIU</span>
-            <span>GIU Food Court</span>
-          </div>
-          <span className="header-label">Restaurant dashboard</span>
-        </div>
-      </header>
-
-      <main className="shell dashboard">
-        <div className="page-heading">
-          <h1>Pickup overview</h1>
-          <p>Preview of the workspace for restaurant teams at GIU.</p>
-        </div>
-
-        <section className="queue" aria-labelledby="queue-heading">
-          <span className="preview-label">Local preview</span>
-          <h2 id="queue-heading">Pickup queue</h2>
-          <p>Incoming orders and pickup statuses will appear here once ordering is connected.</p>
-        </section>
-
-        <div className="dashboard-grid">
-          <section className="panel" aria-labelledby="menu-heading">
-            <h2 id="menu-heading">Menu management</h2>
-            <p>Restaurant staff will manage their own items and availability here.</p>
-          </section>
-          <section className="panel" aria-labelledby="access-heading">
-            <h2 id="access-heading">Staff access</h2>
-            <p>Staff sign-in and restaurant permissions are planned for a later phase.</p>
-          </section>
-        </div>
-      </main>
-    </>
+    <DashboardFrame signedIn notice={signOutFailed}>
+      <OrderWorkspace key={selected.id} restaurant={selected} restaurants={access.restaurants} initialOrders={orders} initialError={error} />
+    </DashboardFrame>
   );
 }

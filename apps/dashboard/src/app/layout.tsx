@@ -5,7 +5,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Restaurant Dashboard | GIU Food Court',
-  description: 'Local preview of the GIU Food Court restaurant workspace.',
+  description: 'Manage campus pickup orders assigned to your restaurant.',
   robots: { index: false, follow: false },
 };
 

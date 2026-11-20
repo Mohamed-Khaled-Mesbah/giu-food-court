@@ -4,12 +4,12 @@ import type { ImageSourcePropType } from 'react-native';
 
 import { colors } from './theme';
 
-export function FoodPhoto({ source, size }: { source: ImageSourcePropType; size: number }) {
+export function FoodPhoto({ source, size }: { source?: ImageSourcePropType; size: number }) {
   const [failed, setFailed] = useState(false);
 
   return (
     <View style={[styles.photo, { width: size, height: size }]}>
-      {failed
+      {!source || failed
         ? <Text style={styles.fallback}>Photo unavailable</Text>
         : <Image source={source} accessible={false} style={styles.image} onError={() => setFailed(true)} />}
     </View>

@@ -5,11 +5,11 @@ import { Button } from '../../ui/Button';
 import { ContentState } from '../../ui/ContentState';
 import { Screen } from '../../ui/Screen';
 import { colors } from '../../ui/theme';
+import { useRequest } from '../../ui/useRequest';
 import { formatEgp, getCartTotals } from '../cart/cart';
 import type { Cart } from '../cart/cart';
 import type { MenuItem, Restaurant, RestaurantCatalog } from './catalog';
 import { MenuItemCard } from './MenuItemCard';
-import { useCatalogRequest } from './useCatalogRequest';
 
 type Selection = { item: MenuItem; quantity: number };
 
@@ -23,8 +23,8 @@ type Props = {
 };
 
 export function RestaurantScreen({ restaurant, loadMenu, cart, onBack, onOpenCart, onAdd }: Props) {
-  const load = useCallback(() => loadMenu(restaurant.id), [loadMenu, restaurant.id]);
-  const { state, retry } = useCatalogRequest(load);
+  const load = useCallback((signal: AbortSignal) => loadMenu(restaurant.id, signal), [loadMenu, restaurant.id]);
+  const { state, retry } = useRequest(load);
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [pending, setPending] = useState<Selection | null>(null);
   const [feedback, setFeedback] = useState('');
@@ -66,18 +66,22 @@ export function RestaurantScreen({ restaurant, loadMenu, cart, onBack, onOpenCar
         <View style={styles.heroCopy}>
           <Text accessibilityRole="header" style={styles.title}>{restaurant.name}</Text>
           <Text style={styles.description}>{restaurant.description}</Text>
-          <Text style={styles.mockLabel}>Mock menu · Campus pickup</Text>
+          <Text style={styles.pickupLabel}>Campus pickup</Text>
         </View>
       </View>
 
       {state.status === 'loading' && <ContentState title="Loading menu…" loading />}
       {state.status === 'error' && (
-        <ContentState title="Couldn’t load this menu" action={{ label: 'Try again', onPress: retry }} />
+        <ContentState
+          title="Couldn’t load this menu"
+          description="Check your connection and try again."
+          action={{ label: 'Try again', onPress: retry }}
+        />
       )}
       {state.status === 'ready' && visibleCategories.length === 0 && (
         <ContentState
           title="No items available"
-          description={categoryId === null ? 'This restaurant’s menu is empty.' : 'This category is empty.'}
+          description={categoryId === null ? 'This restaurant has no available menu items right now.' : 'This category is empty.'}
           action={categoryId === null ? undefined : { label: 'Show all items', onPress: () => setCategoryId(null) }}
         />
       )}
@@ -128,7 +132,7 @@ const styles = StyleSheet.create({
   heroCopy: { flex: 1, gap: 4 },
   title: { color: colors.ink, fontSize: 26, fontWeight: '800', letterSpacing: -0.6 },
   description: { color: colors.muted, fontSize: 15, lineHeight: 21 },
-  mockLabel: { color: colors.forest, fontSize: 13, fontWeight: '700' },
+  pickupLabel: { color: colors.forest, fontSize: 13, fontWeight: '700' },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   filter: {
     minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 8,

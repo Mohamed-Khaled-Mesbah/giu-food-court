@@ -12,10 +12,13 @@ export type Cart = {
 
 type CartAction =
   | { type: 'add' | 'replace'; restaurant: Restaurant; item: MenuItem; quantity: number }
-  | { type: 'increase' | 'decrease' | 'remove'; itemId: string };
+  | { type: 'increase' | 'decrease' | 'remove'; itemId: string }
+  | { type: 'clear' };
 
 export function cartReducer(cart: Cart, action: CartAction): Cart {
   switch (action.type) {
+    case 'clear':
+      return null;
     case 'add': {
       if (cart && cart.restaurant.id !== action.restaurant.id) return cart;
 
@@ -58,15 +61,13 @@ export function getCartTotals(cart: Cart) {
     { itemCount: 0, subtotal: 0 },
   );
 
-  // The mock pickup flow has no additional fees.
   return { itemCount, subtotal, total: subtotal };
 }
 
-const egpAmount = new Intl.NumberFormat('en-EG', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
+const egpPounds = new Intl.NumberFormat('en-EG');
 
 export function formatEgp(piastres: number) {
-  return `EGP ${egpAmount.format(piastres / 100)}`;
+  const wholePounds = Math.trunc(piastres / 100);
+  const remainingPiastres = Math.abs(piastres % 100).toString().padStart(2, '0');
+  return `EGP ${egpPounds.format(wholePounds)}.${remainingPiastres}`;
 }

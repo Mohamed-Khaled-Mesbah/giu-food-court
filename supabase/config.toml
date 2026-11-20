@@ -1,0 +1,5 @@
+project_id = "giu-food-court"
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]

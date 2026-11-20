@@ -13,7 +13,7 @@ export type MenuItem = {
   name: string;
   description: string;
   pricePiastres: number;
-  image: ImageSourcePropType;
+  image?: ImageSourcePropType;
 };
 
 export type MenuCategory = {
@@ -23,6 +23,6 @@ export type MenuCategory = {
 };
 
 export interface RestaurantCatalog {
-  listRestaurants(): Promise<readonly Restaurant[]>;
-  getMenu(restaurantId: string): Promise<readonly MenuCategory[]>;
+  listRestaurants(signal: AbortSignal): Promise<readonly Restaurant[]>;
+  getMenu(restaurantId: string, signal: AbortSignal): Promise<readonly MenuCategory[]>;
 }

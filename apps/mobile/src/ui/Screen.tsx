@@ -10,18 +10,19 @@ type Props = {
   onBack: () => void;
   action?: ReactNode;
   footer?: ReactNode;
+  backDisabled?: boolean;
   children: ReactNode;
 };
 
-export function Screen({ title, onBack, action, footer, children }: Props) {
+export function Screen({ title, onBack, action, footer, backDisabled, children }: Props) {
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.header}>
-        <Button label="‹ Back" accessibilityLabel="Go back" variant="secondary" onPress={onBack} />
+        <Button label="‹ Back" accessibilityLabel="Go back" variant="secondary" onPress={onBack} disabled={backDisabled} />
         <Text accessibilityRole="header" style={styles.title}>{title}</Text>
         {action}
       </View>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.content}>{children}</View>
       </ScrollView>
       {footer && <View style={styles.footer}><View style={styles.footerContent}>{footer}</View></View>}

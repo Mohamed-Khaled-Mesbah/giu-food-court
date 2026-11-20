@@ -31,7 +31,7 @@ export function CartScreen({ cart, onBack, onBrowse, onCheckout, onUpdate }: Pro
         <>
           <View style={styles.heading}>
             <Text accessibilityRole="header" style={styles.title}>{cart.restaurant.name}</Text>
-            <Text style={styles.description}>Campus pickup · Mock cart</Text>
+            <Text style={styles.description}>Campus pickup</Text>
           </View>
           <View style={styles.lines}>
             {cart.lines.map(({ item, quantity }) => (
