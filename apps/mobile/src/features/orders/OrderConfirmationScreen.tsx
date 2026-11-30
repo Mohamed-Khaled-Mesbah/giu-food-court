@@ -4,7 +4,7 @@ import { Button } from '../../ui/Button';
 import { Screen } from '../../ui/Screen';
 import { colors } from '../../ui/theme';
 import { formatEgp } from '../cart/cart';
-import { formatCampusDateTime, orderStatusLabel } from './orders';
+import { formatCampusDateTime, formatOrderCode, orderStatusLabel } from './orders';
 import type { SavedOrder } from './orders';
 
 export function OrderConfirmationScreen({ order, onBack, onViewOrders }: {
@@ -16,8 +16,9 @@ export function OrderConfirmationScreen({ order, onBack, onViewOrders }: {
     <Screen title="Order confirmation" onBack={onBack} footer={<Button label="View My Orders" onPress={onViewOrders} />}>
       <View style={styles.statusCard}>
         <Text accessibilityRole="header" style={styles.title}>Order saved</Text>
+        <Text style={styles.pickupCode}>Pickup code {formatOrderCode(order.id)}</Text>
         <Text style={styles.status}>{orderStatusLabel(order.status)}</Text>
-        {order.status === 'pending' && <Text style={styles.description}>Your order is waiting for the restaurant to accept it.</Text>}
+        {order.status === 'pending' && <Text style={styles.description}>Your order is waiting for the restaurant to accept it. Show your pickup code at the counter.</Text>}
       </View>
 
       <View style={styles.details}>
@@ -49,6 +50,7 @@ const styles = StyleSheet.create({
   statusCard: { gap: 6, padding: 16, borderRadius: 18, backgroundColor: colors.tint },
   details: { gap: 8, padding: 16, borderRadius: 18, backgroundColor: colors.paper, borderColor: colors.line, borderWidth: 1 },
   title: { color: colors.ink, fontWeight: '800', fontSize: 20 },
+  pickupCode: { color: colors.forest, fontWeight: '800', fontSize: 24, letterSpacing: 0.5 },
   status: { color: colors.forest, fontWeight: '800', fontSize: 16 },
   description: { color: colors.muted, fontSize: 14, lineHeight: 20 },
   label: { color: colors.ink, fontWeight: '700', fontSize: 14 },

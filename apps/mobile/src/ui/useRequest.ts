@@ -8,6 +8,7 @@ type RequestState<T> =
 export function useRequest<T>(load: (signal: AbortSignal) => Promise<T>) {
   const [state, setState] = useState<RequestState<T>>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     const request = new AbortController();
@@ -18,6 +19,8 @@ export function useRequest<T>(load: (signal: AbortSignal) => Promise<T>) {
         if (!request.signal.aborted) setState({ status: 'ready', data });
       } catch {
         if (!request.signal.aborted) setState({ status: 'error' });
+      } finally {
+        if (!request.signal.aborted) setRefreshing(false);
       }
     }
 
@@ -29,10 +32,15 @@ export function useRequest<T>(load: (signal: AbortSignal) => Promise<T>) {
     setAttempt((current) => current + 1);
   }, []);
 
+  const pullRefresh = useCallback(() => {
+    setRefreshing(true);
+    setAttempt((current) => current + 1);
+  }, []);
+
   const retry = useCallback(() => {
     setState({ status: 'loading' });
     refresh();
   }, [refresh]);
 
-  return { state, retry, refresh };
+  return { state, refreshing, retry, refresh, pullRefresh };
 }

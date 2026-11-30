@@ -8,9 +8,10 @@ type Props = {
   onDecrease: () => void;
   onIncrease: () => void;
   decreaseDisabled?: boolean;
+  increaseDisabled?: boolean;
 };
 
-export function QuantityStepper({ itemName, quantity, onDecrease, onIncrease, decreaseDisabled }: Props) {
+export function QuantityStepper({ itemName, quantity, onDecrease, onIncrease, decreaseDisabled, increaseDisabled }: Props) {
   return (
     <View style={styles.stepper}>
       <Pressable
@@ -33,8 +34,10 @@ export function QuantityStepper({ itemName, quantity, onDecrease, onIncrease, de
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Increase quantity of ${itemName}`}
+        accessibilityState={{ disabled: increaseDisabled }}
+        disabled={increaseDisabled}
         onPress={onIncrease}
-        style={({ pressed }) => [styles.button, pressed && styles.dimmed]}
+        style={({ pressed }) => [styles.button, (pressed || increaseDisabled) && styles.dimmed]}
       >
         <Text style={styles.symbol}>+</Text>
       </Pressable>

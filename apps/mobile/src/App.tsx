@@ -5,6 +5,7 @@ import { BackHandler } from 'react-native';
 import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 
 import { AuthLoadingScreen, AuthScreen } from './features/auth/AuthScreen';
+import { getStudentDisplayName } from './features/auth/profile';
 import { useAuthSession } from './features/auth/useAuthSession';
 import { cartReducer, getCartTotals } from './features/cart/cart';
 import { CartScreen } from './features/cart/CartScreen';
@@ -45,10 +46,21 @@ export default function App() {
 function StudentApp({ student }: { student: User }) {
   const [routes, setRoutes] = useState<Route[]>([home]);
   const [cart, dispatch] = useReducer(cartReducer, null);
+  const [displayName, setDisplayName] = useState<string | null>(null);
   const [placingOrder, setPlacingOrder] = useState(false);
   const orderInFlight = useRef(false);
   const route = routes[routes.length - 1];
   const canGoBack = routes.length > 1;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getStudentDisplayName(student.id, controller.signal)
+      .then((name) => {
+        if (!controller.signal.aborted) setDisplayName(name);
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [student.id]);
 
   function open(nextRoute: Route) {
     setRoutes((stack) => stack[stack.length - 1].name === nextRoute.name ? stack : [...stack, nextRoute]);
@@ -109,6 +121,7 @@ function StudentApp({ student }: { student: User }) {
         <WelcomeScreen
           loadRestaurants={supabaseRestaurantCatalog.listRestaurants}
           itemCount={getCartTotals(cart).itemCount}
+          displayName={displayName}
           onOpenRestaurant={(restaurant) => open({ name: 'restaurant', restaurant })}
           onOpenCart={() => open({ name: 'cart' })}
           onOpenOrders={() => open({ name: 'orders' })}
@@ -130,7 +143,15 @@ function StudentApp({ student }: { student: User }) {
       );
     }
     case 'orders':
-      return <MyOrdersScreen studentId={student.id} email={student.email} onBack={goBack} />;
+      return (
+        <MyOrdersScreen
+          studentId={student.id}
+          email={student.email}
+          displayName={displayName}
+          onDisplayNameChange={setDisplayName}
+          onBack={goBack}
+        />
+      );
     case 'confirmation':
       return <OrderConfirmationScreen order={route.order} onBack={goBack} onViewOrders={() => void leaveConfirmation(true)} />;
     case 'checkout':
@@ -154,6 +175,7 @@ function StudentApp({ student }: { student: User }) {
           onBack={goBack}
           onBrowse={() => setRoutes([home])}
           onCheckout={() => open({ name: 'checkout', pickup: null })}
+          onClear={() => dispatch({ type: 'clear' })}
           onUpdate={(type, itemId) => dispatch({ type, itemId })}
         />
       );

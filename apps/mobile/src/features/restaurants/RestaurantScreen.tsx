@@ -24,7 +24,7 @@ type Props = {
 
 export function RestaurantScreen({ restaurant, loadMenu, cart, onBack, onOpenCart, onAdd }: Props) {
   const load = useCallback((signal: AbortSignal) => loadMenu(restaurant.id, signal), [loadMenu, restaurant.id]);
-  const { state, retry } = useRequest(load);
+  const { state, refreshing, retry, pullRefresh } = useRequest(load);
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [pending, setPending] = useState<Selection | null>(null);
   const [feedback, setFeedback] = useState('');
@@ -40,6 +40,7 @@ export function RestaurantScreen({ restaurant, loadMenu, cart, onBack, onOpenCar
   }
 
   function selectItem(item: MenuItem, quantity: number) {
+    if (!restaurant.isAcceptingOrders || !item.isAvailable) return;
     const selection = { item, quantity };
     if (cart && cart.restaurant.id !== restaurant.id) {
       setPending(selection);
@@ -53,6 +54,8 @@ export function RestaurantScreen({ restaurant, loadMenu, cart, onBack, onOpenCar
     <Screen
       title="Menu"
       onBack={onBack}
+      refreshing={refreshing}
+      onRefresh={pullRefresh}
       action={itemCount === 0 ? <Button label="Cart (0)" variant="secondary" onPress={onOpenCart} /> : undefined}
       footer={itemCount > 0 && (
         <>
@@ -66,9 +69,18 @@ export function RestaurantScreen({ restaurant, loadMenu, cart, onBack, onOpenCar
         <View style={styles.heroCopy}>
           <Text accessibilityRole="header" style={styles.title}>{restaurant.name}</Text>
           <Text style={styles.description}>{restaurant.description}</Text>
-          <Text style={styles.pickupLabel}>Campus pickup</Text>
+          <Text style={styles.pickupLabel}>
+            {restaurant.isAcceptingOrders ? 'Campus pickup · Open' : 'Campus pickup · Paused'}
+          </Text>
         </View>
       </View>
+
+      {!restaurant.isAcceptingOrders && (
+        <View accessibilityRole="alert" style={styles.closedNotice}>
+          <Text style={styles.closedTitle}>Not accepting orders right now</Text>
+          <Text style={styles.closedDescription}>You can still browse the menu. Check back shortly when the kitchen reopens.</Text>
+        </View>
+      )}
 
       {state.status === 'loading' && <ContentState title="Loading menu…" loading />}
       {state.status === 'error' && (
@@ -103,7 +115,14 @@ export function RestaurantScreen({ restaurant, loadMenu, cart, onBack, onOpenCar
       {visibleCategories.map((category) => (
         <View key={category.id} style={styles.category}>
           <Text accessibilityRole="header" style={styles.categoryTitle}>{category.name}</Text>
-          {category.items.map((item) => <MenuItemCard key={item.id} item={item} onAdd={selectItem} />)}
+          {category.items.map((item) => (
+            <MenuItemCard
+              key={item.id}
+              item={item}
+              restaurantClosed={!restaurant.isAcceptingOrders}
+              onAdd={selectItem}
+            />
+          ))}
         </View>
       ))}
 
@@ -133,6 +152,9 @@ const styles = StyleSheet.create({
   title: { color: colors.ink, fontSize: 26, fontWeight: '800', letterSpacing: -0.6 },
   description: { color: colors.muted, fontSize: 15, lineHeight: 21 },
   pickupLabel: { color: colors.forest, fontSize: 13, fontWeight: '700' },
+  closedNotice: { gap: 4, padding: 14, borderRadius: 16, backgroundColor: '#FFF0CD', borderWidth: 1, borderColor: '#E5CFA0' },
+  closedTitle: { color: '#6A4518', fontSize: 15, fontWeight: '800' },
+  closedDescription: { color: '#6A4518', fontSize: 14, lineHeight: 20 },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   filter: {
     minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 8,

@@ -6,6 +6,7 @@ export type Restaurant = {
   description: string;
   symbol: string;
   accent: string;
+  isAcceptingOrders: boolean;
 };
 
 export type MenuItem = {
@@ -13,6 +14,7 @@ export type MenuItem = {
   name: string;
   description: string;
   pricePiastres: number;
+  isAvailable: boolean;
   image?: ImageSourcePropType;
 };
 

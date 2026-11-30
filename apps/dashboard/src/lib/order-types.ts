@@ -24,13 +24,29 @@ export function statusLabel(status: OrderStatus, rejectionReason?: string | null
   return status === 'cancelled' && rejectionReason ? 'Rejected' : labels[status];
 }
 
+export function formatOrderCode(orderId: string) {
+  return `#${orderId.slice(0, 8).toUpperCase()}`;
+}
+
+export function countOrderItems(order: Pick<DashboardOrder, 'order_items'>) {
+  return order.order_items.reduce((sum, line) => sum + line.quantity, 0);
+}
+
+export function matchesOrderSearch(order: DashboardOrder, rawQuery: string) {
+  const query = rawQuery.trim().toLowerCase();
+  if (!query) return true;
+  const normalizedCode = query.startsWith('#') ? query.slice(1) : query;
+  if (order.id.toLowerCase().includes(normalizedCode)) return true;
+  return order.order_items.some((line) => line.item_name.toLowerCase().includes(query));
+}
+
 const egpPounds = new Intl.NumberFormat('en-EG');
 const campusTime = new Intl.DateTimeFormat('en-EG', {
   timeZone: 'Africa/Cairo', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
 });
 
 export function formatEgp(piastres: number) {
-  const cents = (piastres % 100).toString().padStart(2, '0');
+  const cents = Math.abs(piastres % 100).toString().padStart(2, '0');
   return `EGP ${egpPounds.format(Math.trunc(piastres / 100))}.${cents}`;
 }
 

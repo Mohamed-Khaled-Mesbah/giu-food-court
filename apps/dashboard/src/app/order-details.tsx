@@ -1,9 +1,15 @@
+import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 
-import { formatEgp, formatTime, statusLabel } from '../lib/order-types';
+import { formatEgp, formatOrderCode, formatTime, statusLabel } from '../lib/order-types';
 import type { DashboardOrder, OrderStatus } from '../lib/order-types';
 
 const prepOptions = [5, 10, 15, 20, 25, 30, 40, 45, 60, 90, 120];
+const quickRejectionReasons = [
+  'One or more items are out of stock.',
+  'Kitchen is currently at capacity.',
+  'Kitchen is closing soon.',
+];
 const nextSteps: Partial<Record<OrderStatus, { status: OrderStatus; label: string }>> = {
   accepted: { status: 'preparing', label: 'Mark as Preparing' },
   preparing: { status: 'ready', label: 'Mark as Ready for Pickup' },
@@ -45,17 +51,38 @@ function Estimate({ minutes }: { minutes?: number | null }) {
 }
 
 export function OrderDetails({ order, pending, onUpdate }: Props) {
+  const [reason, setReason] = useState('');
+  const [copied, setCopied] = useState(false);
   const inPrep = order.status === 'accepted' || order.status === 'preparing';
   const next = nextSteps[order.status];
   const actionProps = { order, pending, onUpdate };
 
+  async function copyReference() {
+    try {
+      await navigator.clipboard.writeText(order.id);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  }
+
   return (
     <section className="details panel" aria-labelledby="details-title">
       <div className="details-heading">
-        <div><h2 id="details-title">Order details</h2><p className="order-reference">{order.id}</p></div>
+        <div>
+          <h2 id="details-title">Order {formatOrderCode(order.id)}</h2>
+          <div className="reference-row">
+            <p className="order-reference">{order.id}</p>
+            <button type="button" className="copy-button" onClick={() => void copyReference()}>
+              {copied ? 'Copied' : 'Copy ref'}
+            </button>
+          </div>
+        </div>
         <Status order={order} />
       </div>
       <dl className="order-times">
+        <div><dt>Placed</dt><dd>{formatTime(order.created_at)}</dd></div>
         <div><dt>Requested pickup</dt><dd>{formatTime(order.requested_pickup_at)}</dd></div>
         <div><dt>Estimated prep</dt><dd>{order.estimated_preparation_minutes ? `${order.estimated_preparation_minutes} min` : 'Awaiting estimate'}</dd></div>
       </dl>
@@ -80,8 +107,24 @@ export function OrderDetails({ order, pending, onUpdate }: Props) {
               <OrderAction {...actionProps} status="accepted"><Estimate /><button className="button" type="submit">Accept Order</button></OrderAction>
               <details className="order-disclosure">
                 <summary>Reject Order</summary>
+                <div className="quick-reasons" aria-label="Common rejection reasons">
+                  {quickRejectionReasons.map((preset) => (
+                    <button key={preset} type="button" className="chip" disabled={pending} onClick={() => setReason(preset)}>
+                      {preset}
+                    </button>
+                  ))}
+                </div>
                 <OrderAction {...actionProps} status="cancelled">
-                  <label>Reason for rejection<textarea name="reason" rows={3} maxLength={250} required /></label>
+                  <label>Reason for rejection
+                    <textarea
+                      name="reason"
+                      rows={3}
+                      maxLength={250}
+                      required
+                      value={reason}
+                      onChange={(event) => setReason(event.target.value)}
+                    />
+                  </label>
                   <button className="button danger" type="submit">Confirm rejection</button>
                 </OrderAction>
               </details>

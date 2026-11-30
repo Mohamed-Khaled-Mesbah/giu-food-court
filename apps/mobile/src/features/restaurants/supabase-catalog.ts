@@ -24,8 +24,21 @@ const menuImages: ReadonlyMap<string, ImageSourcePropType> = new Map([
   ['menu/taameya-wrap.jpg', taameyaWrap],
 ]);
 
+function resolveMenuImage(imagePath: string | null): ImageSourcePropType | undefined {
+  if (!imagePath) return undefined;
+  const bundled = menuImages.get(imagePath);
+  if (bundled) return bundled;
+  if (imagePath.startsWith('https://')) return { uri: imagePath };
+  return undefined;
+}
+
+type RestaurantRow = Pick<Restaurant, 'id' | 'name' | 'description' | 'symbol' | 'accent'> & {
+  is_accepting_orders: boolean;
+};
+
 type MenuItemRow = Pick<MenuItem, 'id' | 'name' | 'description'> & {
   price_piastres: number;
+  is_available: boolean;
   image_path: string | null;
 };
 
@@ -35,26 +48,28 @@ export const supabaseRestaurantCatalog: RestaurantCatalog = {
   async listRestaurants(signal) {
     const { data, error } = await getSupabaseClient()
       .from('restaurants')
-      .select('id,name,description,symbol,accent')
+      .select('id,name,description,symbol,accent,is_accepting_orders')
       .eq('is_active', true)
       .order('sort_order')
       .order('id')
       .abortSignal(signal)
       .retry(false)
-      .overrideTypes<Restaurant[], { merge: false }>();
+      .overrideTypes<RestaurantRow[], { merge: false }>();
 
     if (error) throw error;
-    return data;
+    return data.map(({ is_accepting_orders, ...restaurant }) => ({
+      ...restaurant,
+      isAcceptingOrders: is_accepting_orders,
+    }));
   },
 
   async getMenu(restaurantId, signal) {
     const { data, error } = await getSupabaseClient()
       .from('menu_categories')
-      .select('id,name,menu_items!inner(id,name,description,price_piastres,image_path)')
+      .select('id,name,menu_items!inner(id,name,description,price_piastres,is_available,image_path)')
       .eq('restaurant_id', restaurantId)
       .eq('is_active', true)
       .eq('menu_items.is_active', true)
-      .eq('menu_items.is_available', true)
       .order('sort_order')
       .order('id')
       .order('sort_order', { referencedTable: 'menu_items' })
@@ -68,12 +83,13 @@ export const supabaseRestaurantCatalog: RestaurantCatalog = {
     return data.map(({ id, name, menu_items }) => ({
       id,
       name,
-      items: menu_items.map(({ id, name, description, price_piastres, image_path }) => ({
+      items: menu_items.map(({ id, name, description, price_piastres, is_available, image_path }) => ({
         id,
         name,
         description,
         pricePiastres: price_piastres,
-        image: image_path === null ? undefined : menuImages.get(image_path),
+        isAvailable: is_available,
+        image: resolveMenuImage(image_path),
       })),
     }));
   },

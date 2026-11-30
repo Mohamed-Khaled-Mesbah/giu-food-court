@@ -17,6 +17,7 @@
     "dev:dashboard": "npm run dev --workspace @giu/dashboard --",
     "lint": "npm run lint --workspaces",
     "typecheck": "npm run typecheck --workspaces",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/*.test.mjs",
     "build:dashboard": "npm run build --workspace @giu/dashboard",
     "build:mobile": "npm run export --workspace @giu/mobile"
   }

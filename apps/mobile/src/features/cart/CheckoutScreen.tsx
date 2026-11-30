@@ -62,8 +62,10 @@ export function CheckoutScreen({ cart, pickup, submitting, onBack, onChoosePicku
       )}
     >
       <View style={styles.preview}>
-        <Text accessibilityRole="header" style={styles.previewTitle}>Campus pickup</Text>
-        <Text style={styles.description}>The restaurant will review your order after you place it.</Text>
+        <Text accessibilityRole="header" style={styles.previewTitle}>Campus pickup · Pay at counter</Text>
+        <Text style={styles.description}>
+          The restaurant will review your order after you place it and provide an estimated prep time. Pay at the {cart.restaurant.name} counter on pickup.
+        </Text>
       </View>
 
       <View style={styles.section}>

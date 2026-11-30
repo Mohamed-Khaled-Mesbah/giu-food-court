@@ -1,11 +1,23 @@
 'use server';
 
+import { createClient, isAuthError } from '@supabase/supabase-js';
 import { redirect } from 'next/navigation';
 
 import { orderStatuses } from '../lib/order-types';
 import type { OrderStatus } from '../lib/order-types';
+import { InvalidPasswordResetInput, parseRecoveryInput } from '../lib/recovery';
 import { getStaffAccess, orderWorkflowMissing } from '../lib/staff-orders';
+import { supabaseConfig } from '../lib/supabase/config';
 import { staffSupabase } from '../lib/supabase/server';
+
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export type ResetActionState = {
+  ok?: boolean;
+  error?: string;
+  message?: string;
+  email?: string;
+};
 
 export async function signIn(_previous: string, form: FormData): Promise<string> {
   const email = String(form.get('email') ?? '').trim();
@@ -22,6 +34,90 @@ export async function signIn(_previous: string, form: FormData): Promise<string>
     return 'Couldn’t connect to Supabase. Try again in a moment.';
   }
   redirect('/');
+}
+
+function recoveryErrorMessage(error: unknown) {
+  if (error instanceof InvalidPasswordResetInput) return error.message;
+  if (isAuthError(error)) {
+    switch (error.code) {
+      case 'email_address_not_authorized':
+        return 'This development project can only email approved addresses. Use an approved test account.';
+      case 'over_email_send_rate_limit':
+        return 'Too many emails were requested. Wait a little and try again.';
+      case 'weak_password':
+        return error.message;
+      case 'same_password':
+        return 'Choose a password different from your current password.';
+      case 'otp_expired':
+        return 'This code or link is invalid, expired, or already used. Request a new reset email.';
+      case 'session_not_found':
+      case 'session_expired':
+        return 'Your recovery session expired. Request a new reset email.';
+    }
+  }
+  return 'Couldn’t complete the password reset. Check your connection and try again.';
+}
+
+export async function requestPasswordReset(_previous: ResetActionState, form: FormData): Promise<ResetActionState> {
+  const email = String(form.get('email') ?? '').trim();
+  if (!emailPattern.test(email)) return { error: 'Enter a valid email address.' };
+
+  const config = supabaseConfig();
+  if (!config) return { error: 'The dashboard Supabase configuration is missing.' };
+
+  try {
+    const { auth } = createClient(config.url, config.key, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+    const { error } = await auth.resetPasswordForEmail(email);
+    if (error) return { error: recoveryErrorMessage(error) };
+    return {
+      ok: true,
+      email,
+      message: 'If an account exists for this address, check your inbox for a reset email and complete the reset below.',
+    };
+  } catch (failure) {
+    return { error: recoveryErrorMessage(failure) };
+  }
+}
+
+export async function completePasswordReset(_previous: ResetActionState, form: FormData): Promise<ResetActionState> {
+  const email = String(form.get('email') ?? '').trim();
+  const codeOrLink = String(form.get('codeOrLink') ?? '');
+  const password = String(form.get('password') ?? '');
+
+  if (!emailPattern.test(email)) return { error: 'Enter a valid email address.' };
+  if (password.length < 6) return { error: 'Choose a new password with at least six characters.' };
+
+  const config = supabaseConfig();
+  if (!config) return { error: 'The dashboard Supabase configuration is missing.' };
+
+  let credentials: ReturnType<typeof parseRecoveryInput>;
+  try {
+    credentials = parseRecoveryInput(email, codeOrLink, config.url);
+  } catch (failure) {
+    return { error: recoveryErrorMessage(failure) };
+  }
+
+  // Keep the recovery session completely isolated from the browser's SSR cookies.
+  const { auth } = createClient(config.url, config.key, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+
+  try {
+    const verified = await auth.verifyOtp({ ...credentials, type: 'recovery' });
+    if (verified.error) return { error: recoveryErrorMessage(verified.error) };
+    if (!verified.data.session) return { error: 'The reset could not be verified. Request a new email.' };
+
+    const updated = await auth.updateUser({ password });
+    if (updated.error) return { error: recoveryErrorMessage(updated.error) };
+
+    return { ok: true, email, message: 'Password updated. Sign in with your new password.' };
+  } catch (failure) {
+    return { error: recoveryErrorMessage(failure) };
+  } finally {
+    await auth.signOut({ scope: 'local' }).catch(() => undefined);
+  }
 }
 
 export async function signOut() {

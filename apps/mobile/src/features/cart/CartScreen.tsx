@@ -6,7 +6,7 @@ import { FoodPhoto } from '../../ui/FoodPhoto';
 import { QuantityStepper } from '../../ui/QuantityStepper';
 import { Screen } from '../../ui/Screen';
 import { colors } from '../../ui/theme';
-import { formatEgp, getCartTotals } from './cart';
+import { formatEgp, getCartTotals, MAX_ITEM_QUANTITY } from './cart';
 import type { Cart } from './cart';
 import { PriceSummary } from './PriceSummary';
 
@@ -15,24 +15,38 @@ type Props = {
   onBack: () => void;
   onBrowse: () => void;
   onCheckout: () => void;
+  onClear: () => void;
   onUpdate: (type: 'increase' | 'decrease' | 'remove', itemId: string) => void;
 };
 
-export function CartScreen({ cart, onBack, onBrowse, onCheckout, onUpdate }: Props) {
+export function CartScreen({ cart, onBack, onBrowse, onCheckout, onClear, onUpdate }: Props) {
   const totals = getCartTotals(cart);
+  const paused = cart ? !cart.restaurant.isAcceptingOrders : false;
 
   return (
     <Screen
       title="Your cart"
       onBack={onBack}
-      footer={cart && <Button label="Continue to checkout" onPress={onCheckout} />}
+      action={cart ? <Button label="Clear" accessibilityLabel="Clear cart" variant="secondary" onPress={onClear} /> : undefined}
+      footer={cart && (
+        <Button
+          label={paused ? 'Restaurant paused' : 'Continue to checkout'}
+          disabled={paused}
+          onPress={onCheckout}
+        />
+      )}
     >
       {cart ? (
         <>
           <View style={styles.heading}>
             <Text accessibilityRole="header" style={styles.title}>{cart.restaurant.name}</Text>
-            <Text style={styles.description}>Campus pickup</Text>
+            <Text style={styles.description}>Campus pickup · {totals.itemCount} {totals.itemCount === 1 ? 'item' : 'items'}</Text>
           </View>
+          {paused && (
+            <Text accessibilityRole="alert" style={styles.pausedNotice}>
+              This restaurant is currently paused and cannot accept new orders right now.
+            </Text>
+          )}
           <View style={styles.lines}>
             {cart.lines.map(({ item, quantity }) => (
               <View key={item.id} style={styles.line}>
@@ -48,6 +62,7 @@ export function CartScreen({ cart, onBack, onBrowse, onCheckout, onUpdate }: Pro
                   <QuantityStepper
                     itemName={item.name}
                     quantity={quantity}
+                    increaseDisabled={quantity >= MAX_ITEM_QUANTITY}
                     onDecrease={() => onUpdate('decrease', item.id)}
                     onIncrease={() => onUpdate('increase', item.id)}
                   />
@@ -80,6 +95,7 @@ const styles = StyleSheet.create({
   heading: { gap: 4 },
   title: { color: colors.ink, fontSize: 26, fontWeight: '800', letterSpacing: -0.6 },
   description: { color: colors.muted, fontSize: 14, lineHeight: 20 },
+  pausedNotice: { color: '#6A4518', backgroundColor: '#FFF0CD', padding: 12, borderRadius: 12, fontSize: 14, lineHeight: 20 },
   lines: { gap: 10 },
   line: { gap: 10, padding: 12, borderRadius: 18, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper },
   details: { flexDirection: 'row', alignItems: 'center', gap: 12 },

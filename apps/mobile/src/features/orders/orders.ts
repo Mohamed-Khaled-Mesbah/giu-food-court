@@ -3,22 +3,24 @@ import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypt
 import { secureStorage } from '../../lib/secure-storage';
 import { getSupabaseClient } from '../../lib/supabase';
 import type { Cart } from '../cart/cart';
+import {
+  formatCampusDateTime,
+  formatOrderCode,
+  isActiveOrderStatus,
+  orderStatusLabel,
+  uuidPattern,
+  validateOrder,
+} from './order-utils';
+import type { OrderStatus, PickupMinutes, SavedOrder } from './order-utils';
 
-export type PickupMinutes = 15 | 30 | 45;
-
-const statusLabels = {
-  pending: 'Pending Restaurant Acceptance',
-  accepted: 'Accepted',
-  preparing: 'Preparing',
-  ready: 'Ready for pickup',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
-};
+export { formatCampusDateTime, formatOrderCode, isActiveOrderStatus, orderStatusLabel, validateOrder };
+export type { OrderStatus, PickupMinutes, SavedOrder };
 
 type OrderRow = {
   id: string;
-  status: keyof typeof statusLabels;
+  status: OrderStatus;
   total_piastres: number;
+  created_at: string;
   requested_pickup_at: string;
   estimated_preparation_minutes?: number | null;
   rejection_reason?: string | null;
@@ -31,37 +33,9 @@ type OrderRow = {
   }[];
 };
 
-export type SavedOrder = {
-  id: string;
-  restaurantName: string;
-  status: OrderRow['status'];
-  totalPiastres: number;
-  requestedPickupAt: string;
-  estimatedPreparationMinutes: number | null;
-  rejectionReason: string | null;
-  items: { id: string; name: string; quantity: number; totalPiastres: number }[];
-};
-
 export type OrderAttempt = { storageKey: string; idempotencyKey: string };
 
-const orderColumns = 'id,status,total_piastres,requested_pickup_at,restaurants(name),order_items(menu_item_id,item_name,quantity,line_total_piastres)';
-const uuidPattern = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
-
-export function validateOrder(cart: Cart, pickup: PickupMinutes | null) {
-  if (!cart?.lines.length) return 'Add food to your cart before placing an order.';
-  if (pickup !== 15 && pickup !== 30 && pickup !== 45) return 'Choose a pickup time.';
-  if (cart.lines.length > 30) return 'An order can contain up to 30 different items.';
-  if (!uuidPattern.test(cart.restaurant.id) || cart.lines.some(({ item }) => !uuidPattern.test(item.id))) {
-    return 'Reopen the restaurant menu and add the items again.';
-  }
-  if (new Set(cart.lines.map(({ item }) => item.id)).size !== cart.lines.length) {
-    return 'Review your cart so that each item appears only once.';
-  }
-  if (cart.lines.some(({ quantity }) => !Number.isInteger(quantity) || quantity < 1 || quantity > 99)) {
-    return 'Use a quantity between 1 and 99 for each item.';
-  }
-  return null;
-}
+const orderColumns = 'id,status,total_piastres,created_at,requested_pickup_at,restaurants(name),order_items(menu_item_id,item_name,quantity,line_total_piastres)';
 
 function mapOrder(row: OrderRow, fallbackName = 'Restaurant unavailable'): SavedOrder {
   return {
@@ -69,6 +43,7 @@ function mapOrder(row: OrderRow, fallbackName = 'Restaurant unavailable'): Saved
     restaurantName: row.restaurants?.name ?? fallbackName,
     status: row.status,
     totalPiastres: row.total_piastres,
+    createdAt: row.created_at,
     requestedPickupAt: row.requested_pickup_at,
     estimatedPreparationMinutes: row.estimated_preparation_minutes ?? null,
     rejectionReason: row.rejection_reason ?? null,
@@ -79,18 +54,6 @@ function mapOrder(row: OrderRow, fallbackName = 'Restaurant unavailable'): Saved
       totalPiastres: line.line_total_piastres,
     })),
   };
-}
-
-export function orderStatusLabel(status: SavedOrder['status'], rejectionReason?: string | null) {
-  return status === 'cancelled' && rejectionReason ? 'Rejected' : statusLabels[status];
-}
-
-const campusDateTime = new Intl.DateTimeFormat('en-EG', {
-  year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo',
-});
-
-export function formatCampusDateTime(timestamp: string) {
-  return campusDateTime.format(new Date(timestamp));
 }
 
 export async function listStudentOrders(studentId: string, signal: AbortSignal): Promise<SavedOrder[]> {

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from './Button';
@@ -11,10 +11,12 @@ type Props = {
   action?: ReactNode;
   footer?: ReactNode;
   backDisabled?: boolean;
+  refreshing?: boolean;
+  onRefresh?: () => void;
   children: ReactNode;
 };
 
-export function Screen({ title, onBack, action, footer, backDisabled, children }: Props) {
+export function Screen({ title, onBack, action, footer, backDisabled, refreshing = false, onRefresh, children }: Props) {
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.header}>
@@ -22,7 +24,14 @@ export function Screen({ title, onBack, action, footer, backDisabled, children }
         <Text accessibilityRole="header" style={styles.title}>{title}</Text>
         {action}
       </View>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={onRefresh ? (
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.forest} colors={[colors.forest]} />
+        ) : undefined}
+      >
         <View style={styles.content}>{children}</View>
       </ScrollView>
       {footer && <View style={styles.footer}><View style={styles.footerContent}>{footer}</View></View>}
